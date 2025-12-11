@@ -90,15 +90,20 @@ Issues = "https://github.com/lightspeed-core/lightspeed-stack/issues"
 
 # PyTorch has multiple wheel variants for different backends - cpu, gpu, etc.
 # By default on pypi.org is the gpu variant. Forces uv to use the cpu variant.
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[tool.uv.sources]
-torch = [
-    { index = "pytorch-cpu", group = "llslibdev" },
+[tool.uv]
+required-environments = [
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
+
+# [[tool.uv.index]]
+# name = "pytorch-cpu"
+# url = "https://download.pytorch.org/whl/cpu"
+# explicit = true
+
+#3[tool.uv.sources]
+# torch = [
+#     { index = "pytorch-cpu", group = "llslibdev" },
+# ]
 
 [dependency-groups]
 dev = [
@@ -160,7 +165,7 @@ llslibdev = [
     # API tool_runtime: remote::model-context-protocol
     "mcp>=1.9.4",
     # API post_training: inline::huggingface
-    "torch==2.7.1",
+    # "torch==2.7.1",
     "trl>=0.18.2",
     "peft>=0.15.2",
     # Other
