@@ -1,121 +1,68 @@
-version: 2
+version: "2"
+image_name: minimal-viable-llama-stack-configuration
 
 apis:
-- agents
-- batches
-- datasetio
-- eval
-- files
-- inference
-- safety
-- scoring
-- tool_runtime
-- vector_io
-      
-benchmarks: []
-conversations_store:
-  db_path: ~/.llama/storage/conversations.db
-  type: sqlite
-datasets: []
-image_name: starter
-# external_providers_dir: /opt/app-root/src/.llama/providers.d
-inference_store:
-  db_path: ~/.llama/storage/inference-store.db
-  type: sqlite
-metadata_store:
-  db_path: ~/.llama/storage/registry.db
-  type: sqlite
+  - agents
+  - safety
+  - vector_io
+  - tool_runtime
+  - inference
 
+benchmarks: []
+container_image: null
+datasets: []
+external_providers_dir: null
+inference_store:
+  db_path: .llama/distributions/ollama/inference_store.db
+  type: sqlite
+logging: null
+metadata_store:
+  db_path: .llama/distributions/ollama/registry.db
+  namespace: null
+  type: sqlite
 providers:
-  agents:
-  - config:
-      persistence:
-        agent_state:
-          namespace: agents_state
-          backend: kv_default
-        responses:
-          table_name: agents_responses
-          backend: sql_default
-    provider_id: meta-reference
-    provider_type: inline::meta-reference
-  batches:
-  - config:
-      kvstore:
-        namespace: batches_store
-        backend: kv_default
-    provider_id: reference
-    provider_type: inline::reference
-  datasetio:
-  - config:
-      kvstore:
-        namespace: huggingface_datasetio
-        backend: kv_default
-    provider_id: huggingface
-    provider_type: remote::huggingface
-  - config:
-      kvstore:
-        namespace: localfs_datasetio
-        backend: kv_default
-    provider_id: localfs
-    provider_type: inline::localfs
-  eval:
-  - config:
-      kvstore:
-        namespace: eval_store
-        backend: kv_default
-    provider_id: meta-reference
-    provider_type: inline::meta-reference
-  files:
-  - config:
-      metadata_store:
-        table_name: files_metadata
-        backend: sql_default
-      storage_dir: ~/.llama/storage
-     # storage_dir: /tmp/files
-    provider_id: meta-reference-files
-    provider_type: inline::localfs
   inference:
-  - provider_id: openai
-    provider_type: remote::openai
-    config:
-      api_key: ${env.OPENAI_API_KEY}
-  - config: {}
-    provider_id: sentence-transformers
-    provider_type: inline::sentence-transformers
-  safety:
-  - config:
-      excluded_categories: []
-    provider_id: llama-guard
-    provider_type: inline::llama-guard
-  scoring:
-  - config: {}
-    provider_id: basic
-    provider_type: inline::basic
-  - config: {}
-    provider_id: llm-as-judge
-    provider_type: inline::llm-as-judge
+    - provider_id: openai
+      provider_type: remote::openai
+      config:
+        api_key: ${env.OPENAI_API_KEY}
+    - provider_id: gemini
+      provider_type: remote::gemini
+      config:
+        api_key: ${env.GOOGLE_API_KEY:=}
+  agents:
+    - config:
+        persistence:
+          agent_state:
+            namespace: agents
+            backend: kv_default
+          responses:
+            table_name: responses
+            backend: sql_default
+            max_write_queue_size: 10000
+            num_writers: 4
+      provider_id: meta-reference
+      provider_type: inline::meta-reference
   tool_runtime:
-  - config: {}
-    provider_id: rag-runtime
-    provider_type: inline::rag-runtime
-  vector_io:
-  - config:
-      persistence:
-        namespace: faiss_store
-        backend: kv_default
-    provider_id: faiss
-    provider_type: inline::faiss
-scoring_fns: []
+    - provider_id: model-context-protocol
+      provider_type: remote::model-context-protocol
+      config: {}
 server:
+  auth: null
+  host: null
   port: 8321
+  quota: null
+  tls_cafile: null
+  tls_certfile: null
+  tls_keyfile: null
 storage:
   backends:
     kv_default:
       type: kv_sqlite
-      db_path: ~/.llama/storage/kv_store.db
+      db_path: .llama/distributions/ollama/kv_store.db
     sql_default:
       type: sql_sqlite
-      db_path: ~/.llama/storage/sql_store.db
+      db_path: .llama/distributions/ollama/sql_store.db
   stores:
     metadata:
       namespace: registry
@@ -131,13 +78,16 @@ storage:
     prompts:
       namespace: prompts
       backend: kv_default
-registered_resources:
-  models: []
-  shields: []
-  vector_dbs: []
-  datasets: []
-  scoring_fns: []
-  benchmarks: []
-  tool_groups:
-  - toolgroup_id: builtin::rag
-    provider_id: rag-runtime
+shields: []
+vector_dbs: []
+models:
+  - model_id: gpt-4o-mini
+    provider_id: openai
+    model_type: llm
+    provider_model_id: gpt-4o-mini
+  - model_id: gpt-4o
+    provider_id: openai
+    model_type: llm
+    provider_model_id: gpt-4o
+  - model_id: gemini/gemini-2.5-flash
+    provider_id: gemini
